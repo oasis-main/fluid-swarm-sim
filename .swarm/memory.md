@@ -66,3 +66,44 @@ improvement) by combining:
 This is the SWC-008 paper's core contribution. Ablation study (removing each
 constraint and measuring loop error + perceptual score) is the main
 outstanding research-side work.
+
+---
+
+## 2026-04-26 — Public GitHub repo + MIT license + FUTURE_WORK.md roadmap (opencode)
+
+**Decision**: Published as `oasis-main/fluid-swarm-sim` under MIT license.
+Added `FUTURE_WORK.md` documenting the 2D→3D generalization roadmap and
+the delineation vs `oasis-firmware`.
+
+**Why**: The project has matured enough to be a public portfolio piece.
+The roadmap captures the intended expansion (self-driving cars, drone
+swarms, weather particles, sensor fusion, SLAM benchmarks) so future
+contributors understand the direction.
+
+**Delineation vs oasis-firmware** (key insight):
+
+| fluid-swarm-sim | oasis-firmware |
+|---|---|
+| Simulates the **world**: agents, media, fields, dynamics | Simulates the **device**: circuit, sensors, firmware |
+| Kinematic/dynamic ensembles | Cyber-physical device details |
+| Idealized or noise-injected state | ADC, SPI, I²C, RTOS, interrupts |
+| Path planning, swarm emergence, collision | Signal processing, on-device SLAM |
+| Owns ground truth | Consumes ground truth via World Contract |
+
+The contract between them is a typed `World` protocol:
+
+```python
+class World(Protocol):
+    def step(self, dt: float) -> None: ...
+    def apply_control(self, agent_id: AgentId, u: AgentControl) -> None: ...
+    def sample_sensor(self, agent_id: AgentId, sensor: Sensor) -> Reading: ...
+    def ground_truth(self, agent_id: AgentId) -> AgentState: ...
+```
+
+Neither project imports the other at runtime. They share a tiny
+`oasis-sim-contract` interface package if needed.
+
+**Practical implication**:
+- Physically plausible simulations of swarms/flows stay here.
+- Detailed sensor/actuator/firmware simulation stays in oasis-firmware.
+- HIL/SIL integration uses the World Contract as the bridge.
